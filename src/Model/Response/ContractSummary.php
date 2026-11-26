@@ -2,69 +2,32 @@
 
 namespace Hval\Nexi\Model\Response;
 
+use Hval\Nexi\Enum\ContractType;
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class ContractSummary implements ResponseModelInterface
+final readonly class ContractSummary implements ResponseModelInterface
 {
-    private ?string $contractId;
-    private ?string $contractType;
-    private ?string $contractExpiryDate;
-    private ?string $contractFrequency;
-    private ?string $paymentMethod;
-    private ?string $paymentCircuit;
-    private ?string $paymentInstrumentInfo;
-
+    /**
+     * @param string|null $contractId
+     * @param ContractType|null $contractType null when Nexi sends a value unknown to the library: see $rawContractType
+     * @param string|null $rawContractType
+     * @param string|null $contractExpiryDate
+     * @param string|null $contractFrequency
+     * @param string|null $paymentMethod
+     * @param string|null $paymentCircuit
+     * @param string|null $paymentInstrumentInfo
+     */
     public function __construct(
-        ?string $contractId,
-        ?string $contractType,
-        ?string $contractExpiryDate,
-        ?string $contractFrequency,
-        ?string $paymentMethod,
-        ?string $paymentCircuit,
-        ?string $paymentInstrumentInfo,
+        public ?string $contractId,
+        public ?ContractType $contractType,
+        public ?string $rawContractType,
+        public ?string $contractExpiryDate,
+        public ?string $contractFrequency,
+        public ?string $paymentMethod,
+        public ?string $paymentCircuit,
+        public ?string $paymentInstrumentInfo,
     ) {
-        $this->contractId = $contractId;
-        $this->contractType = $contractType;
-        $this->contractExpiryDate = $contractExpiryDate;
-        $this->contractFrequency = $contractFrequency;
-        $this->paymentMethod = $paymentMethod;
-        $this->paymentCircuit = $paymentCircuit;
-        $this->paymentInstrumentInfo = $paymentInstrumentInfo;
-    }
-
-    public function getContractId(): ?string
-    {
-        return $this->contractId;
-    }
-
-    public function getContractType(): ?string
-    {
-        return $this->contractType;
-    }
-
-    public function getContractExpiryDate(): ?string
-    {
-        return $this->contractExpiryDate;
-    }
-
-    public function getContractFrequency(): ?string
-    {
-        return $this->contractFrequency;
-    }
-
-    public function getPaymentMethod(): ?string
-    {
-        return $this->paymentMethod;
-    }
-
-    public function getPaymentCircuit(): ?string
-    {
-        return $this->paymentCircuit;
-    }
-
-    public function getPaymentInstrumentInfo(): ?string
-    {
-        return $this->paymentInstrumentInfo;
     }
 
     /**
@@ -74,14 +37,17 @@ final class ContractSummary implements ResponseModelInterface
      */
     public static function fromArray(array $data): static
     {
+        $contractType = Extractor::string($data, 'contractType');
+
         return new self(
-            contractId: $data['contractId'] ?? null,
-            contractType: $data['contractType'] ?? null,
-            contractExpiryDate: $data['contractExpiryDate'] ?? null,
-            contractFrequency: $data['contractFrequency'] ?? null,
-            paymentMethod: $data['paymentMethod'] ?? null,
-            paymentCircuit: $data['paymentCircuit'] ?? null,
-            paymentInstrumentInfo: $data['paymentInstrumentInfo'] ?? null,
+            contractId: Extractor::string($data, 'contractId'),
+            contractType: ContractType::tryFrom($contractType ?? ''),
+            rawContractType: $contractType,
+            contractExpiryDate: Extractor::string($data, 'contractExpiryDate'),
+            contractFrequency: Extractor::string($data, 'contractFrequency'),
+            paymentMethod: Extractor::string($data, 'paymentMethod'),
+            paymentCircuit: Extractor::string($data, 'paymentCircuit'),
+            paymentInstrumentInfo: Extractor::string($data, 'paymentInstrumentInfo'),
         );
     }
 }

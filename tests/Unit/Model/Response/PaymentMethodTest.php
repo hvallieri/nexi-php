@@ -2,6 +2,7 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\PaymentMethodType;
 use Hval\Nexi\Model\Response\PaymentMethod;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -15,63 +16,57 @@ class PaymentMethodTest extends TestCase
     public function testFromArrayPopulatesAllFields(): void
     {
         $method = PaymentMethod::fromArray([
-            'methodType' => 'CARD',
-            'circuit' => 'VISA',
-            'imageLink' => 'https://example.com/visa.svg',
-            'recurringSupported' => true,
-            'oneClickSupported' => false,
-        ]);
-
-        $this->assertSame('CARD', $method->getMethodType());
-        $this->assertSame('VISA', $method->getCircuit());
-        $this->assertSame('https://example.com/visa.svg', $method->getImageLink());
-        $this->assertTrue($method->isRecurringSupported());
-        $this->assertFalse($method->isOneClickSupported());
-    }
-
-    public function testFromArrayReadsPaymentMethodType(): void
-    {
-        $method = PaymentMethod::fromArray([
             'circuit' => 'VISA',
             'imageLink' => 'https://example.com/visa.png',
-            'oneClickSupported' => true,
+            'oneClickSupported' => false,
             'paymentMethodType' => 'CARDS',
             'recurringSupported' => true,
         ]);
 
-        $this->assertSame('CARDS', $method->getMethodType());
-        $this->assertSame('VISA', $method->getCircuit());
+        $this->assertSame(PaymentMethodType::Cards, $method->paymentMethodType);
+        $this->assertSame('CARDS', $method->rawPaymentMethodType);
+        $this->assertSame('VISA', $method->circuit);
+        $this->assertSame('https://example.com/visa.png', $method->imageLink);
+        $this->assertTrue($method->recurringSupported);
+        $this->assertFalse($method->oneClickSupported);
     }
 
-    public function testFromArrayPrefersPaymentMethodTypeOverMethodType(): void
+    public function testFromArrayKeepsUnknownPaymentMethodTypeAsRawString(): void
     {
-        $method = PaymentMethod::fromArray([
-            'methodType' => 'CARD',
-            'paymentMethodType' => 'APM',
-        ]);
+        $method = PaymentMethod::fromArray(['paymentMethodType' => 'CARD']);
 
-        $this->assertSame('APM', $method->getMethodType());
+        $this->assertNull($method->paymentMethodType);
+        $this->assertSame('CARD', $method->rawPaymentMethodType);
+    }
+
+    public function testFromArrayIgnoresMethodType(): void
+    {
+        $method = PaymentMethod::fromArray(['methodType' => 'CARDS']);
+
+        $this->assertNull($method->paymentMethodType);
+        $this->assertNull($method->rawPaymentMethodType);
     }
 
     public function testFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $method = PaymentMethod::fromArray([]);
 
-        $this->assertNull($method->getMethodType());
-        $this->assertNull($method->getCircuit());
-        $this->assertNull($method->getImageLink());
-        $this->assertNull($method->isRecurringSupported());
-        $this->assertNull($method->isOneClickSupported());
+        $this->assertNull($method->paymentMethodType);
+        $this->assertNull($method->rawPaymentMethodType);
+        $this->assertNull($method->circuit);
+        $this->assertNull($method->imageLink);
+        $this->assertNull($method->recurringSupported);
+        $this->assertNull($method->oneClickSupported);
     }
 
-    public function testFromArrayCastsBooleans(): void
+    public function testFromArrayIgnoresBooleansOfOtherTypes(): void
     {
         $method = PaymentMethod::fromArray([
             'recurringSupported' => 1,
-            'oneClickSupported' => 0,
+            'oneClickSupported' => 'false',
         ]);
 
-        $this->assertTrue($method->isRecurringSupported());
-        $this->assertFalse($method->isOneClickSupported());
+        $this->assertNull($method->recurringSupported);
+        $this->assertNull($method->oneClickSupported);
     }
 }

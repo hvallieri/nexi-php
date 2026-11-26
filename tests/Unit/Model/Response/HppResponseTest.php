@@ -19,15 +19,15 @@ class HppResponseTest extends TestCase
             'securityToken' => 'a1b2c3d4e5f6',
         ]);
 
-        $this->assertSame('https://gateway.example.com/pay/abc123', $response->getHostedPage());
-        $this->assertSame('a1b2c3d4e5f6', $response->getSecurityToken());
+        $this->assertSame('https://gateway.example.com/pay/abc123', $response->hostedPage);
+        $this->assertSame('a1b2c3d4e5f6', $response->securityToken);
     }
 
     public function testFromArrayWithMissingKeysReturnsNulls(): void
     {
         $response = HppResponse::fromArray([]);
 
-        $this->assertNull($response->getHostedPage());
-        $this->assertNull($response->getSecurityToken());
+        $this->assertNull($response->hostedPage);
+        $this->assertNull($response->securityToken);
     }
 }

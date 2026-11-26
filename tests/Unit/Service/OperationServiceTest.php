@@ -3,6 +3,7 @@
 namespace Hval\Nexi\Tests\Unit\Service;
 
 use Hval\Nexi\Enum\Channel;
+use Hval\Nexi\Enum\OperationResult;
 use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Exception\ApiException;
 use Hval\Nexi\Exception\AuthenticationException;
@@ -62,8 +63,8 @@ class OperationServiceTest extends TestCase
         $response = $this->service->refund(self::OPERATION_ID, new RefundRequest('500', 'EUR'));
 
         $this->assertInstanceOf(OperationResponse::class, $response);
-        $this->assertSame(self::OPERATION_ID, $response->getOperationId());
-        $this->assertNotNull($response->getOperationTime());
+        $this->assertSame(self::OPERATION_ID, $response->operationId);
+        $this->assertNotNull($response->operationTime);
     }
 
     public function testRefundSendsCorrectBody(): void
@@ -95,8 +96,8 @@ class OperationServiceTest extends TestCase
 
         $response = $this->service->capture(self::OPERATION_ID, new CaptureRequest('3545', 'EUR'));
 
-        $this->assertSame(self::OPERATION_ID, $response->getOperationId());
-        $this->assertNotNull($response->getOperationTime());
+        $this->assertSame(self::OPERATION_ID, $response->operationId);
+        $this->assertNotNull($response->operationTime);
     }
 
     public function testCancelCallsCorrectEndpoint(): void
@@ -110,8 +111,8 @@ class OperationServiceTest extends TestCase
 
         $response = $this->service->cancel(self::OPERATION_ID, new CancelRequest());
 
-        $this->assertSame(self::OPERATION_ID, $response->getOperationId());
-        $this->assertNotNull($response->getOperationTime());
+        $this->assertSame(self::OPERATION_ID, $response->operationId);
+        $this->assertNotNull($response->operationTime);
     }
 
     public function testCaptureSendsCorrectBody(): void
@@ -400,8 +401,8 @@ class OperationServiceTest extends TestCase
 
         $this->assertCount(2, $result);
         $this->assertInstanceOf(OperationDetails::class, $result[0]);
-        $this->assertSame('OP-001', $result[0]->getOperationId());
-        $this->assertSame('OP-002', $result[1]->getOperationId());
+        $this->assertSame('OP-001', $result[0]->operationId);
+        $this->assertSame('OP-002', $result[1]->operationId);
     }
 
     public function testFindAllWithFiltersBuildsQueryString(): void
@@ -485,9 +486,9 @@ class OperationServiceTest extends TestCase
         $details = $this->service->find('OP-001');
 
         $this->assertInstanceOf(OperationDetails::class, $details);
-        $this->assertSame('OP-001', $details->getOperationId());
-        $this->assertSame('AUTHORIZED', $details->getOperationResult());
-        $this->assertSame('ECOMMERCE', $details->getChannel());
+        $this->assertSame('OP-001', $details->operationId);
+        $this->assertSame(OperationResult::Authorized, $details->operationResult);
+        $this->assertSame(Channel::Ecommerce, $details->channel);
     }
 
     public function testFindUrlEncodesOperationId(): void

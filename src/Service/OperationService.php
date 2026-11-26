@@ -10,6 +10,7 @@ use Hval\Nexi\Model\Request\CaptureRequest;
 use Hval\Nexi\Model\Request\RefundRequest;
 use Hval\Nexi\Model\Response\OperationDetails;
 use Hval\Nexi\Model\Response\OperationResponse;
+use Hval\Nexi\Utils\Extractor;
 use Psr\Http\Client\ClientExceptionInterface;
 
 class OperationService extends AbstractService
@@ -30,7 +31,7 @@ class OperationService extends AbstractService
      *
      * @throws ClientExceptionInterface
      *
-     * @return array<int, OperationDetails>
+     * @return list<OperationDetails>
      */
     public function findAll(
         ?string $fromTime = null,
@@ -70,17 +71,7 @@ class OperationService extends AbstractService
             $this->get($this->baseUrl . '/operations', $params),
         );
 
-        $items = isset($data['operations']) && is_array($data['operations']) ? $data['operations'] : [];
-
-        $result = [];
-
-        foreach ($items as $item) {
-            if (is_array($item) === true) {
-                $result[] = OperationDetails::fromArray($item);
-            }
-        }
-
-        return $result;
+        return array_map(OperationDetails::fromArray(...), Extractor::list($data, 'operations'));
     }
 
     /**

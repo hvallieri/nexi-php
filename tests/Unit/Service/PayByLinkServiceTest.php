@@ -94,8 +94,11 @@ class PayByLinkServiceTest extends TestCase
         $response = $this->service->create($this->makeOrder(), $this->makeSession(), '2024-12-31');
 
         $this->assertInstanceOf(PayByLinkResponse::class, $response);
-        $this->assertSame('LINK-001', $response->getPaymentLink()->getLinkId());
-        $this->assertSame('tok_abc123', $response->getPaymentLink()->getSecurityToken());
+
+        $link = $response->paymentLink;
+        $this->assertInstanceOf(PaymentLink::class, $link);
+        $this->assertSame('LINK-001', $link->linkId);
+        $this->assertSame('tok_abc123', $link->securityToken);
     }
 
     public function testCreateCallsCorrectEndpoint(): void
@@ -161,9 +164,9 @@ class PayByLinkServiceTest extends TestCase
 
         $this->assertCount(2, $result);
         $this->assertInstanceOf(PaymentLink::class, $result[0]);
-        $this->assertSame('LINK-001', $result[0]->getLinkId());
-        $this->assertSame('LINK-002', $result[1]->getLinkId());
-        $this->assertNull($result[0]->getSecurityToken());
+        $this->assertSame('LINK-001', $result[0]->linkId);
+        $this->assertSame('LINK-002', $result[1]->linkId);
+        $this->assertNull($result[0]->securityToken);
     }
 
     public function testFindAllCallsCorrectEndpoint(): void
@@ -254,8 +257,11 @@ class PayByLinkServiceTest extends TestCase
         $response = $this->service->find('LINK-001');
 
         $this->assertInstanceOf(PayByLinkResponse::class, $response);
-        $this->assertSame('LINK-001', $response->getPaymentLink()->getLinkId());
-        $this->assertNull($response->getPaymentLink()->getSecurityToken());
+
+        $link = $response->paymentLink;
+        $this->assertInstanceOf(PaymentLink::class, $link);
+        $this->assertSame('LINK-001', $link->linkId);
+        $this->assertNull($link->securityToken);
     }
 
     public function testFindCallsCorrectEndpoint(): void
@@ -309,8 +315,11 @@ class PayByLinkServiceTest extends TestCase
         $response = $this->service->renew('LINK-001', '2024-12-31');
 
         $this->assertInstanceOf(PayByLinkResponse::class, $response);
-        $this->assertSame('LINK-001', $response->getPaymentLink()->getLinkId());
-        $this->assertNull($response->getPaymentLink()->getSecurityToken());
+
+        $link = $response->paymentLink;
+        $this->assertInstanceOf(PaymentLink::class, $link);
+        $this->assertSame('LINK-001', $link->linkId);
+        $this->assertNull($link->securityToken);
     }
 
     public function testRenewCallsCorrectEndpoint(): void

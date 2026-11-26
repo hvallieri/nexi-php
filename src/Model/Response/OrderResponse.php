@@ -3,136 +3,74 @@
 namespace Hval\Nexi\Model\Response;
 
 use Hval\Nexi\Enum\OperationResult;
+use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class OrderResponse implements ResponseModelInterface
+final readonly class OrderResponse implements ResponseModelInterface
 {
-    /** @var string|null */
-    private $orderId;
-
-    /** @var string|null */
-    private $lastOperationResult;
-
-    /** @var string|null */
-    private $authorizedAmount;
-
-    /** @var string|null */
-    private $capturedAmount;
-
-    /** @var string|null */
-    private $lastOperationType;
-
-    /** @var string|null */
-    private $lastOperationTime;
-
-    /** @var array<int, array<string, mixed>> */
-    private $operations;
-
-    /** @var array<string, mixed> */
-    private $raw;
-
     /**
-     * @param array<int, array<string, mixed>> $operations
+     * @param string|null $orderId
+     * @param OperationResult|null $lastOperationResult result of the most recent operation; null when Nexi sends a value unknown to the library: see $rawLastOperationResult
+     * @param string|null $rawLastOperationResult
+     * @param string|null $authorizedAmount
+     * @param string|null $capturedAmount
+     * @param OperationType|null $lastOperationType null when Nexi sends a value unknown to the library: see $rawLastOperationType
+     * @param string|null $rawLastOperationType
+     * @param string|null $lastOperationTime
+     * @param list<array<string, mixed>> $operations in chronological order, oldest first
      * @param array<string, mixed> $raw
      */
     public function __construct(
-        ?string $orderId,
-        ?string $lastOperationResult,
-        ?string $authorizedAmount,
-        ?string $capturedAmount,
-        ?string $lastOperationType,
-        ?string $lastOperationTime,
-        array $operations,
-        array $raw,
+        public ?string $orderId,
+        public ?OperationResult $lastOperationResult,
+        public ?string $rawLastOperationResult,
+        public ?string $authorizedAmount,
+        public ?string $capturedAmount,
+        public ?OperationType $lastOperationType,
+        public ?string $rawLastOperationType,
+        public ?string $lastOperationTime,
+        public array $operations,
+        public array $raw,
     ) {
-        $this->orderId = $orderId;
-        $this->lastOperationResult = $lastOperationResult;
-        $this->authorizedAmount = $authorizedAmount;
-        $this->capturedAmount = $capturedAmount;
-        $this->lastOperationType = $lastOperationType;
-        $this->lastOperationTime = $lastOperationTime;
-        $this->operations = $operations;
-        $this->raw = $raw;
-    }
-
-    public function getOrderId(): ?string
-    {
-        return $this->orderId;
-    }
-
-    public function getLastOperationResult(): ?string
-    {
-        return $this->lastOperationResult;
-    }
-
-    public function getAuthorizedAmount(): ?string
-    {
-        return $this->authorizedAmount;
-    }
-
-    public function getCapturedAmount(): ?string
-    {
-        return $this->capturedAmount;
-    }
-
-    public function getLastOperationType(): ?string
-    {
-        return $this->lastOperationType;
-    }
-
-    public function getLastOperationTime(): ?string
-    {
-        return $this->lastOperationTime;
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    public function getOperations(): array
-    {
-        return $this->operations;
     }
 
     public function isAuthorized(): bool
     {
-        return $this->lastOperationResult === OperationResult::Authorized->value;
+        return $this->lastOperationResult === OperationResult::Authorized;
     }
 
     public function isExecuted(): bool
     {
-        return $this->lastOperationResult === OperationResult::Executed->value;
+        return $this->lastOperationResult === OperationResult::Executed;
     }
 
     /**
-     * @return array<string, mixed>
-     */
-    public function getRaw(): array
-    {
-        return $this->raw;
-    }
-
-    /**
+     * Nexi lists the operations oldest first: the last one determines the last operation result.
+     *
      * @param array<string, mixed> $data
      *
      * @return static
      */
     public static function fromArray(array $data): static
     {
-        $orderStatus = isset($data['orderStatus']) && is_array($data['orderStatus']) ? $data['orderStatus'] : [];
-        $order = isset($orderStatus['order']) && is_array($orderStatus['order']) ? $orderStatus['order'] : [];
-        $operations = isset($data['operations']) && is_array($data['operations']) ? $data['operations'] : [];
-        $lastOperation = end($operations);
-        $lastOperation = is_array($lastOperation) === true ? $lastOperation : [];
+        $orderStatus = Extractor::array($data, 'orderStatus');
+        $operations = Extractor::list($data, 'operations');
+        $lastOperation = $operations === [] ? [] : $operations[count($operations) - 1];
+        $lastOperationResult = Extractor::string($lastOperation, 'operationResult');
+        $lastOperationType = Extractor::string($orderStatus, 'lastOperationType');
 
         return new self(
-            $order['orderId'] ?? null,
-            $lastOperation['operationResult'] ?? null,
-            $orderStatus['authorizedAmount'] ?? null,
-            $orderStatus['capturedAmount'] ?? null,
-            $orderStatus['lastOperationType'] ?? null,
-            $orderStatus['lastOperationTime'] ?? null,
-            $operations,
-            $data,
+            orderId: Extractor::string(Extractor::array($orderStatus, 'order'), 'orderId'),
+            lastOperationResult: OperationResult::tryFrom($lastOperationResult ?? ''),
+            rawLastOperationResult: $lastOperationResult,
+            authorizedAmount: Extractor::string($orderStatus, 'authorizedAmount'),
+            capturedAmount: Extractor::string($orderStatus, 'capturedAmount'),
+            lastOperationType: OperationType::tryFrom($lastOperationType ?? ''),
+            rawLastOperationType: $lastOperationType,
+            lastOperationTime: Extractor::string($orderStatus, 'lastOperationTime'),
+            operations: $operations,
+            raw: $data,
         );
     }
 }

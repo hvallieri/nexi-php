@@ -3,26 +3,14 @@
 namespace Hval\Nexi\Model\Response;
 
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class HppResponse implements ResponseModelInterface
+final readonly class HppResponse implements ResponseModelInterface
 {
-    private ?string $hostedPage;
-    private ?string $securityToken;
-
-    public function __construct(?string $hostedPage, ?string $securityToken)
-    {
-        $this->hostedPage = $hostedPage;
-        $this->securityToken = $securityToken;
-    }
-
-    public function getHostedPage(): ?string
-    {
-        return $this->hostedPage;
-    }
-
-    public function getSecurityToken(): ?string
-    {
-        return $this->securityToken;
+    public function __construct(
+        public ?string $hostedPage,
+        public ?string $securityToken,
+    ) {
     }
 
     /**
@@ -33,8 +21,8 @@ final class HppResponse implements ResponseModelInterface
     public static function fromArray(array $data): static
     {
         return new self(
-            hostedPage: $data['hostedPage'] ?? null,
-            securityToken: $data['securityToken'] ?? null,
+            hostedPage: Extractor::string($data, 'hostedPage'),
+            securityToken: Extractor::string($data, 'securityToken'),
         );
     }
 }

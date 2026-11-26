@@ -62,6 +62,40 @@ final class Extractor
     }
 
     /**
+     * Returns the value only when it is a boolean; any other type returns null.
+     *
+     * @param array<array-key, mixed> $data
+     * @param string $key
+     *
+     * @return bool|null
+     */
+    public static function bool(array $data, string $key): ?bool
+    {
+        $value = $data[$key] ?? null;
+
+        return is_bool($value) === true ? $value : null;
+    }
+
+    /**
+     * Returns a JSON object as an array with string keys; any other type returns an empty array.
+     *
+     * @param array<array-key, mixed> $data
+     * @param string $key
+     *
+     * @return array<string, mixed>
+     */
+    public static function array(array $data, string $key): array
+    {
+        $value = $data[$key] ?? null;
+
+        if (is_array($value) === false) {
+            return [];
+        }
+
+        return array_filter($value, is_string(...), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
      * Returns the array items of a list, skipping any item that is not an array.
      *
      * @param array<array-key, mixed> $data
@@ -86,5 +120,25 @@ final class Extractor
         }
 
         return $items;
+    }
+
+    /**
+     * Returns the string items of a list, skipping any item that is not a string;
+     * returns null when the key is missing or not an array.
+     *
+     * @param array<array-key, mixed> $data
+     * @param string $key
+     *
+     * @return list<string>|null
+     */
+    public static function stringList(array $data, string $key): ?array
+    {
+        $value = $data[$key] ?? null;
+
+        if (is_array($value) === false) {
+            return null;
+        }
+
+        return array_values(array_filter($value, is_string(...)));
     }
 }

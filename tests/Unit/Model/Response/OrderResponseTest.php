@@ -2,6 +2,8 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\OperationResult;
+use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Model\Response\OrderResponse;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -42,14 +44,16 @@ class OrderResponseTest extends TestCase
 
         $response = OrderResponse::fromArray($data);
 
-        $this->assertSame('ORD-001', $response->getOrderId());
-        $this->assertSame('AUTHORIZED', $response->getLastOperationResult());
-        $this->assertSame('1000', $response->getAuthorizedAmount());
-        $this->assertSame('0', $response->getCapturedAmount());
-        $this->assertSame('AUTHORIZATION', $response->getLastOperationType());
-        $this->assertSame('2024-01-01T12:00:00.000Z', $response->getLastOperationTime());
-        $this->assertCount(1, $response->getOperations());
-        $this->assertSame($data, $response->getRaw());
+        $this->assertSame('ORD-001', $response->orderId);
+        $this->assertSame(OperationResult::Authorized, $response->lastOperationResult);
+        $this->assertSame('AUTHORIZED', $response->rawLastOperationResult);
+        $this->assertSame('1000', $response->authorizedAmount);
+        $this->assertSame('0', $response->capturedAmount);
+        $this->assertSame(OperationType::Authorization, $response->lastOperationType);
+        $this->assertSame('AUTHORIZATION', $response->rawLastOperationType);
+        $this->assertSame('2024-01-01T12:00:00.000Z', $response->lastOperationTime);
+        $this->assertCount(1, $response->operations);
+        $this->assertSame($data, $response->raw);
     }
 
     public function testIsAuthorizedWithAuthorizedOperationResult(): void
@@ -105,14 +109,41 @@ class OrderResponseTest extends TestCase
     {
         $response = OrderResponse::fromArray([]);
 
-        $this->assertNull($response->getOrderId());
-        $this->assertNull($response->getLastOperationResult());
-        $this->assertNull($response->getAuthorizedAmount());
-        $this->assertNull($response->getCapturedAmount());
-        $this->assertNull($response->getLastOperationType());
-        $this->assertNull($response->getLastOperationTime());
-        $this->assertSame([], $response->getOperations());
+        $this->assertNull($response->orderId);
+        $this->assertNull($response->lastOperationResult);
+        $this->assertNull($response->authorizedAmount);
+        $this->assertNull($response->capturedAmount);
+        $this->assertNull($response->lastOperationType);
+        $this->assertNull($response->lastOperationTime);
+        $this->assertSame([], $response->operations);
         $this->assertFalse($response->isAuthorized());
+    }
+
+    public function testFromArrayKeepsUnknownEnumValuesAsRawStrings(): void
+    {
+        $response = OrderResponse::fromArray([
+            'orderStatus' => ['lastOperationType' => 'TOP_UP'],
+            'operations' => [['operationResult' => 'ON_HOLD']],
+        ]);
+
+        $this->assertNull($response->lastOperationType);
+        $this->assertSame('TOP_UP', $response->rawLastOperationType);
+        $this->assertNull($response->lastOperationResult);
+        $this->assertSame('ON_HOLD', $response->rawLastOperationResult);
+        $this->assertFalse($response->isAuthorized());
+        $this->assertFalse($response->isExecuted());
+    }
+
+    public function testFromArraySkipsOperationsThatAreNotObjects(): void
+    {
+        $response = OrderResponse::fromArray([
+            'orderStatus' => ['order' => ['orderId' => 'ORD-001'], 'authorizedAmount' => 1000],
+            'operations' => [['operationResult' => 'EXECUTED'], 'text', null],
+        ]);
+
+        $this->assertSame('1000', $response->authorizedAmount);
+        $this->assertCount(1, $response->operations);
+        $this->assertTrue($response->isExecuted());
     }
 
     public function testLastOperationResultIsNullWhenOperationsIsEmpty(): void
@@ -128,8 +159,8 @@ class OrderResponseTest extends TestCase
 
         $response = OrderResponse::fromArray($data);
 
-        $this->assertNull($response->getLastOperationResult());
-        $this->assertSame([], $response->getOperations());
+        $this->assertNull($response->lastOperationResult);
+        $this->assertSame([], $response->operations);
     }
 
     public function testIsExecutedReturnsFalseForDeclined(): void
@@ -163,25 +194,25 @@ class OrderResponseTest extends TestCase
 
         $response = OrderResponse::fromArray($data);
 
-        $this->assertSame('REFUNDED', $response->getLastOperationResult());
+        $this->assertSame(OperationResult::Refunded, $response->lastOperationResult);
         $this->assertFalse($response->isExecuted());
-        $this->assertCount(3, $response->getOperations());
+        $this->assertCount(3, $response->operations);
     }
 
     public function testOrderStatusPresentButOrderKeyMissingReturnsNulls(): void
     {
         $response = OrderResponse::fromArray(['orderStatus' => ['warnings' => []]]);
 
-        $this->assertNull($response->getOrderId());
-        $this->assertNull($response->getLastOperationResult());
-        $this->assertSame([], $response->getOperations());
+        $this->assertNull($response->orderId);
+        $this->assertNull($response->lastOperationResult);
+        $this->assertSame([], $response->operations);
     }
 
-    public function testGetRawPreservesAllFields(): void
+    public function testRawPreservesAllFields(): void
     {
         $data = $this->makeData('ORD-001', 'AUTHORIZED');
         $response = OrderResponse::fromArray($data);
 
-        $this->assertSame($data, $response->getRaw());
+        $this->assertSame($data, $response->raw);
     }
 }

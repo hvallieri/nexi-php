@@ -2,69 +2,32 @@
 
 namespace Hval\Nexi\Model\Response;
 
+use Hval\Nexi\Enum\PaymentLinkStatus;
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class PaymentLink implements ResponseModelInterface
+final readonly class PaymentLink implements ResponseModelInterface
 {
-    private ?string $linkId;
-    private ?string $amount;
-    private ?string $expirationDate;
-    private ?string $link;
-    private ?string $paidByOperationId;
-    private ?string $status;
-    private ?string $securityToken;
-
+    /**
+     * @param string|null $linkId
+     * @param string|null $amount
+     * @param string|null $expirationDate
+     * @param string|null $link
+     * @param string|null $paidByOperationId
+     * @param PaymentLinkStatus|null $status null when Nexi sends a value unknown to the library: see $rawStatus
+     * @param string|null $rawStatus
+     * @param string|null $securityToken only in the response of PayByLinkService::create()
+     */
     public function __construct(
-        ?string $linkId,
-        ?string $amount,
-        ?string $expirationDate,
-        ?string $link,
-        ?string $paidByOperationId,
-        ?string $status,
-        ?string $securityToken,
+        public ?string $linkId,
+        public ?string $amount,
+        public ?string $expirationDate,
+        public ?string $link,
+        public ?string $paidByOperationId,
+        public ?PaymentLinkStatus $status,
+        public ?string $rawStatus,
+        public ?string $securityToken,
     ) {
-        $this->linkId = $linkId;
-        $this->amount = $amount;
-        $this->expirationDate = $expirationDate;
-        $this->link = $link;
-        $this->paidByOperationId = $paidByOperationId;
-        $this->status = $status;
-        $this->securityToken = $securityToken;
-    }
-
-    public function getLinkId(): ?string
-    {
-        return $this->linkId;
-    }
-
-    public function getAmount(): ?string
-    {
-        return $this->amount;
-    }
-
-    public function getExpirationDate(): ?string
-    {
-        return $this->expirationDate;
-    }
-
-    public function getLink(): ?string
-    {
-        return $this->link;
-    }
-
-    public function getPaidByOperationId(): ?string
-    {
-        return $this->paidByOperationId;
-    }
-
-    public function getStatus(): ?string
-    {
-        return $this->status;
-    }
-
-    public function getSecurityToken(): ?string
-    {
-        return $this->securityToken;
     }
 
     /**
@@ -74,14 +37,17 @@ final class PaymentLink implements ResponseModelInterface
      */
     public static function fromArray(array $data): static
     {
+        $status = Extractor::string($data, 'status');
+
         return new self(
-            linkId: $data['linkId'] ?? null,
-            amount: $data['amount'] ?? null,
-            expirationDate: $data['expirationDate'] ?? null,
-            link: $data['link'] ?? null,
-            paidByOperationId: $data['paidByOperationId'] ?? null,
-            status: $data['status'] ?? null,
-            securityToken: $data['securityToken'] ?? null,
+            linkId: Extractor::string($data, 'linkId'),
+            amount: Extractor::string($data, 'amount'),
+            expirationDate: Extractor::string($data, 'expirationDate'),
+            link: Extractor::string($data, 'link'),
+            paidByOperationId: Extractor::string($data, 'paidByOperationId'),
+            status: PaymentLinkStatus::tryFrom($status ?? ''),
+            rawStatus: $status,
+            securityToken: Extractor::string($data, 'securityToken'),
         );
     }
 }

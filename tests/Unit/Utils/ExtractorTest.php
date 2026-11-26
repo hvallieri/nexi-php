@@ -92,6 +92,40 @@ class ExtractorTest extends TestCase
         $this->assertNull(Extractor::string($data, 'missing'));
     }
 
+    public function testBoolReturnsBoolean(): void
+    {
+        $this->assertTrue(Extractor::bool(['recurring' => true], 'recurring'));
+        $this->assertFalse(Extractor::bool(['recurring' => false], 'recurring'));
+    }
+
+    public function testBoolReturnsNullForOtherTypes(): void
+    {
+        $data = ['string' => 'false', 'int' => 1, 'null' => null];
+
+        $this->assertNull(Extractor::bool($data, 'string'));
+        $this->assertNull(Extractor::bool($data, 'int'));
+        $this->assertNull(Extractor::bool($data, 'null'));
+        $this->assertNull(Extractor::bool($data, 'missing'));
+    }
+
+    public function testArrayReturnsObject(): void
+    {
+        $data = ['additionalData' => ['authCode' => '824664', 'terminalId' => '10000105']];
+
+        $this->assertSame(['authCode' => '824664', 'terminalId' => '10000105'], Extractor::array($data, 'additionalData'));
+    }
+
+    public function testArrayDropsNumericKeys(): void
+    {
+        $this->assertSame(['name' => 'x'], Extractor::array(['data' => ['zero', 'name' => 'x']], 'data'));
+    }
+
+    public function testArrayReturnsEmptyArrayWhenKeyIsMissingOrNotArray(): void
+    {
+        $this->assertSame([], Extractor::array([], 'data'));
+        $this->assertSame([], Extractor::array(['data' => 'text'], 'data'));
+    }
+
     public function testListReturnsArrayItems(): void
     {
         $data = ['orders' => [['orderId' => 'ORD-001'], ['orderId' => 'ORD-002']]];
@@ -117,5 +151,21 @@ class ExtractorTest extends TestCase
     {
         $this->assertSame([], Extractor::list([], 'orders'));
         $this->assertSame([], Extractor::list(['orders' => 'text'], 'orders'));
+    }
+
+    public function testStringListReturnsStrings(): void
+    {
+        $this->assertSame(['T1', 'T2'], Extractor::stringList(['ids' => ['T1', 'T2']], 'ids'));
+    }
+
+    public function testStringListSkipsItemsThatAreNotStrings(): void
+    {
+        $this->assertSame(['T1', 'T2'], Extractor::stringList(['ids' => ['T1', 5, null, ['x'], 'T2']], 'ids'));
+    }
+
+    public function testStringListReturnsNullWhenKeyIsMissingOrNotArray(): void
+    {
+        $this->assertNull(Extractor::stringList([], 'ids'));
+        $this->assertNull(Extractor::stringList(['ids' => 'T1'], 'ids'));
     }
 }

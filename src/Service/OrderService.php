@@ -12,6 +12,7 @@ use Hval\Nexi\Model\Response\HppResponse;
 use Hval\Nexi\Model\Response\OperationDetails;
 use Hval\Nexi\Model\Response\OrderResponse;
 use Hval\Nexi\Model\Response\OrderSummary;
+use Hval\Nexi\Utils\Extractor;
 use Psr\Http\Client\ClientExceptionInterface;
 
 class OrderService extends AbstractService
@@ -82,7 +83,7 @@ class OrderService extends AbstractService
             ),
         );
 
-        $operation = isset($data['operation']) && is_array($data['operation']) ? $data['operation'] : [];
+        $operation = Extractor::array($data, 'operation');
 
         if (isset($operation['warnings']) === false && isset($data['warnings']) === true) {
             $operation['warnings'] = $data['warnings'];
@@ -112,7 +113,7 @@ class OrderService extends AbstractService
      *
      * @throws ClientExceptionInterface
      *
-     * @return array<int, OrderSummary>
+     * @return list<OrderSummary>
      */
     public function findAll(
         ?string $fromTime = null,
@@ -167,17 +168,7 @@ class OrderService extends AbstractService
             $this->get($this->baseUrl . '/orders', $params),
         );
 
-        $items = isset($data['orders']) && is_array($data['orders']) ? $data['orders'] : [];
-
-        $result = [];
-
-        foreach ($items as $item) {
-            if (is_array($item) === true) {
-                $result[] = OrderSummary::fromArray($item);
-            }
-        }
-
-        return $result;
+        return array_map(OrderSummary::fromArray(...), Extractor::list($data, 'orders'));
     }
 
     /**

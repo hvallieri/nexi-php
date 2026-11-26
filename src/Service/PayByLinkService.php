@@ -8,6 +8,7 @@ use Hval\Nexi\Model\Request\Order;
 use Hval\Nexi\Model\Request\PaymentSession;
 use Hval\Nexi\Model\Response\PayByLinkResponse;
 use Hval\Nexi\Model\Response\PaymentLink;
+use Hval\Nexi\Utils\Extractor;
 use Psr\Http\Client\ClientExceptionInterface;
 
 class PayByLinkService extends AbstractService
@@ -55,7 +56,7 @@ class PayByLinkService extends AbstractService
      *
      * @throws ClientExceptionInterface
      *
-     * @return array<int, PaymentLink>
+     * @return list<PaymentLink>
      */
     public function findAll(
         ?string $fromTime = null,
@@ -85,17 +86,7 @@ class PayByLinkService extends AbstractService
             $this->get($this->baseUrl . '/orders/paybylink', $params),
         );
 
-        $items = isset($data['paymentLinks']) && is_array($data['paymentLinks']) ? $data['paymentLinks'] : [];
-
-        $result = [];
-
-        foreach ($items as $item) {
-            if (is_array($item) === true) {
-                $result[] = PaymentLink::fromArray($item);
-            }
-        }
-
-        return $result;
+        return array_map(PaymentLink::fromArray(...), Extractor::list($data, 'paymentLinks'));
     }
 
     /**

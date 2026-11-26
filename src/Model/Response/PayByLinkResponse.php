@@ -3,25 +3,18 @@
 namespace Hval\Nexi\Model\Response;
 
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class PayByLinkResponse implements ResponseModelInterface
+final readonly class PayByLinkResponse implements ResponseModelInterface
 {
-    /** @var PaymentLink|null */
-    private $paymentLink;
-
-    public function __construct(?PaymentLink $paymentLink)
-    {
-        $this->paymentLink = $paymentLink;
-    }
-
-    public function getPaymentLink(): ?PaymentLink
-    {
-        return $this->paymentLink;
+    public function __construct(
+        public ?PaymentLink $paymentLink,
+    ) {
     }
 
     /**
      * Nexi returns the securityToken at the root of the response, next to paymentLink:
-     * it is passed to the PaymentLink so that PaymentLink::getSecurityToken() returns it.
+     * it is passed to the PaymentLink so that PaymentLink::$securityToken holds it.
      *
      * @param array<string, mixed> $data
      *
@@ -29,12 +22,12 @@ final class PayByLinkResponse implements ResponseModelInterface
      */
     public static function fromArray(array $data): static
     {
-        $paymentLink = null;
-
-        if (isset($data['paymentLink']) && is_array($data['paymentLink'])) {
-            $paymentLink = PaymentLink::fromArray($data['paymentLink'] + ['securityToken' => $data['securityToken'] ?? null]);
+        if (is_array($data['paymentLink'] ?? null) === false) {
+            return new self(null);
         }
 
-        return new self($paymentLink);
+        return new self(
+            PaymentLink::fromArray(Extractor::array($data, 'paymentLink') + ['securityToken' => Extractor::string($data, 'securityToken')]),
+        );
     }
 }

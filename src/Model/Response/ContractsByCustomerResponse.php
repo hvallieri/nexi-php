@@ -3,35 +3,18 @@
 namespace Hval\Nexi\Model\Response;
 
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class ContractsByCustomerResponse implements ResponseModelInterface
+final readonly class ContractsByCustomerResponse implements ResponseModelInterface
 {
-    /** @var string|null */
-    private $customerId;
-
-    /** @var array<int, ContractSummary> */
-    private $contracts;
-
     /**
-     * @param array<int, ContractSummary> $contracts
+     * @param string|null $customerId
+     * @param list<ContractSummary> $contracts
      */
-    public function __construct(?string $customerId, array $contracts)
-    {
-        $this->customerId = $customerId;
-        $this->contracts = $contracts;
-    }
-
-    public function getCustomerId(): ?string
-    {
-        return $this->customerId;
-    }
-
-    /**
-     * @return array<int, ContractSummary>
-     */
-    public function getContracts(): array
-    {
-        return $this->contracts;
+    public function __construct(
+        public ?string $customerId,
+        public array $contracts,
+    ) {
     }
 
     /**
@@ -41,16 +24,9 @@ final class ContractsByCustomerResponse implements ResponseModelInterface
      */
     public static function fromArray(array $data): static
     {
-        $contracts = [];
-
-        if (isset($data['contracts']) && is_array($data['contracts']) === true) {
-            foreach ($data['contracts'] as $item) {
-                if (is_array($item) === true) {
-                    $contracts[] = ContractSummary::fromArray($item);
-                }
-            }
-        }
-
-        return new self($data['customerId'] ?? null, $contracts);
+        return new self(
+            customerId: Extractor::string($data, 'customerId'),
+            contracts: array_map(ContractSummary::fromArray(...), Extractor::list($data, 'contracts')),
+        );
     }
 }
