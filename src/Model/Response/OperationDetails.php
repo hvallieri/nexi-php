@@ -2,40 +2,23 @@
 
 namespace Hval\Nexi\Model\Response;
 
+use Hval\Nexi\Enum\Channel;
+use Hval\Nexi\Enum\OperationResult;
+use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Model\ResponseModelInterface;
+use Hval\Nexi\Utils\Extractor;
 
-final class OperationDetails implements ResponseModelInterface
+final readonly class OperationDetails implements ResponseModelInterface
 {
-    private ?string $orderId;
-    private ?string $operationId;
-    private ?string $channel;
-    private ?string $channelDetail;
-    private ?string $operationType;
-    private ?string $operationResult;
-    private ?string $operationTime;
-    private ?string $paymentMethod;
-    private ?string $paymentCircuit;
-    private ?string $paymentInstrumentInfo;
-    private ?string $paymentEndToEndId;
-    private ?string $cancelledOperationId;
-    private ?string $operationAmount;
-    private ?string $operationCurrency;
-    private ?string $paymentLinkId;
-    private ?string $terminalId;
-    /** @var array<int, mixed> */
-    private array $warnings;
-    /** @var array<string, mixed> */
-    private array $customerInfo;
-    /** @var array<string, mixed> */
-    private array $additionalData;
-
     /**
      * @param string|null $orderId
      * @param string|null $operationId
-     * @param string|null $channel
-     * @param string|null $channelDetail
-     * @param string|null $operationType
-     * @param string|null $operationResult
+     * @param Channel|null $channel null when Nexi sends a value unknown to the library: see $rawChannel
+     * @param string|null $rawChannel
+     * @param OperationType|null $operationType null when Nexi sends a value unknown to the library: see $rawOperationType
+     * @param string|null $rawOperationType
+     * @param OperationResult|null $operationResult null when Nexi sends a value unknown to the library: see $rawOperationResult
+     * @param string|null $rawOperationResult
      * @param string|null $operationTime
      * @param string|null $paymentMethod
      * @param string|null $paymentCircuit
@@ -45,190 +28,70 @@ final class OperationDetails implements ResponseModelInterface
      * @param string|null $operationAmount
      * @param string|null $operationCurrency
      * @param string|null $paymentLinkId
-     * @param string|null $terminalId
-     * @param array<int, mixed> $warnings
+     * @param string|null $terminalId read from additionalData, where Nexi sends it (e.g. on MIT operations)
+     * @param list<array<string, mixed>> $warnings
      * @param array<string, mixed> $customerInfo
-     * @param array<string, mixed> $additionalData
+     * @param array<string, mixed> $additionalData fields specific to the payment method (e.g. authorizationCode, threeDS)
      */
     public function __construct(
-        ?string $orderId,
-        ?string $operationId,
-        ?string $channel,
-        ?string $channelDetail,
-        ?string $operationType,
-        ?string $operationResult,
-        ?string $operationTime,
-        ?string $paymentMethod,
-        ?string $paymentCircuit,
-        ?string $paymentInstrumentInfo,
-        ?string $paymentEndToEndId,
-        ?string $cancelledOperationId,
-        ?string $operationAmount,
-        ?string $operationCurrency,
-        ?string $paymentLinkId,
-        ?string $terminalId,
-        array $warnings,
-        array $customerInfo = [],
-        array $additionalData = [],
+        public ?string $orderId,
+        public ?string $operationId,
+        public ?Channel $channel,
+        public ?string $rawChannel,
+        public ?OperationType $operationType,
+        public ?string $rawOperationType,
+        public ?OperationResult $operationResult,
+        public ?string $rawOperationResult,
+        public ?string $operationTime,
+        public ?string $paymentMethod,
+        public ?string $paymentCircuit,
+        public ?string $paymentInstrumentInfo,
+        public ?string $paymentEndToEndId,
+        public ?string $cancelledOperationId,
+        public ?string $operationAmount,
+        public ?string $operationCurrency,
+        public ?string $paymentLinkId,
+        public ?string $terminalId,
+        public array $warnings = [],
+        public array $customerInfo = [],
+        public array $additionalData = [],
     ) {
-        $this->orderId = $orderId;
-        $this->operationId = $operationId;
-        $this->channel = $channel;
-        $this->channelDetail = $channelDetail;
-        $this->operationType = $operationType;
-        $this->operationResult = $operationResult;
-        $this->operationTime = $operationTime;
-        $this->paymentMethod = $paymentMethod;
-        $this->paymentCircuit = $paymentCircuit;
-        $this->paymentInstrumentInfo = $paymentInstrumentInfo;
-        $this->paymentEndToEndId = $paymentEndToEndId;
-        $this->cancelledOperationId = $cancelledOperationId;
-        $this->operationAmount = $operationAmount;
-        $this->operationCurrency = $operationCurrency;
-        $this->paymentLinkId = $paymentLinkId;
-        $this->terminalId = $terminalId;
-        $this->warnings = $warnings;
-        $this->customerInfo = $customerInfo;
-        $this->additionalData = $additionalData;
-    }
-
-    public function getOrderId(): ?string
-    {
-        return $this->orderId;
-    }
-
-    public function getOperationId(): ?string
-    {
-        return $this->operationId;
-    }
-
-    public function getChannel(): ?string
-    {
-        return $this->channel;
-    }
-
-    public function getChannelDetail(): ?string
-    {
-        return $this->channelDetail;
-    }
-
-    public function getOperationType(): ?string
-    {
-        return $this->operationType;
-    }
-
-    public function getOperationResult(): ?string
-    {
-        return $this->operationResult;
-    }
-
-    public function getOperationTime(): ?string
-    {
-        return $this->operationTime;
-    }
-
-    public function getPaymentMethod(): ?string
-    {
-        return $this->paymentMethod;
-    }
-
-    public function getPaymentCircuit(): ?string
-    {
-        return $this->paymentCircuit;
-    }
-
-    public function getPaymentInstrumentInfo(): ?string
-    {
-        return $this->paymentInstrumentInfo;
-    }
-
-    public function getPaymentEndToEndId(): ?string
-    {
-        return $this->paymentEndToEndId;
-    }
-
-    public function getCancelledOperationId(): ?string
-    {
-        return $this->cancelledOperationId;
-    }
-
-    public function getOperationAmount(): ?string
-    {
-        return $this->operationAmount;
-    }
-
-    public function getOperationCurrency(): ?string
-    {
-        return $this->operationCurrency;
-    }
-
-    public function getPaymentLinkId(): ?string
-    {
-        return $this->paymentLinkId;
-    }
-
-    public function getTerminalId(): ?string
-    {
-        return $this->terminalId;
     }
 
     /**
-     * @return array<int, mixed>
-     */
-    public function getWarnings(): array
-    {
-        return $this->warnings;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function getCustomerInfo(): array
-    {
-        return $this->customerInfo;
-    }
-
-    /**
-     * Map of additional fields specific to the payment method
-     * (e.g. authorizationCode, cardCountry, threeDS).
-     *
-     * @return array<string, mixed>
-     */
-    public function getAdditionalData(): array
-    {
-        return $this->additionalData;
-    }
-
-    /**
-     * Nexi sends terminalId inside additionalData (e.g. on MIT operations): it is read from there
-     * when it is not at the root.
-     *
      * @param array<string, mixed> $data
      *
      * @return static
      */
     public static function fromArray(array $data): static
     {
+        $channel = Extractor::string($data, 'channel');
+        $operationType = Extractor::string($data, 'operationType');
+        $operationResult = Extractor::string($data, 'operationResult');
+        $additionalData = Extractor::array($data, 'additionalData');
+
         return new self(
-            orderId: $data['orderId'] ?? null,
-            operationId: $data['operationId'] ?? null,
-            channel: $data['channel'] ?? null,
-            channelDetail: $data['channelDetail'] ?? null,
-            operationType: $data['operationType'] ?? null,
-            operationResult: $data['operationResult'] ?? null,
-            operationTime: $data['operationTime'] ?? null,
-            paymentMethod: $data['paymentMethod'] ?? null,
-            paymentCircuit: $data['paymentCircuit'] ?? null,
-            paymentInstrumentInfo: $data['paymentInstrumentInfo'] ?? null,
-            paymentEndToEndId: $data['paymentEndToEndId'] ?? null,
-            cancelledOperationId: $data['cancelledOperationId'] ?? null,
-            operationAmount: $data['operationAmount'] ?? null,
-            operationCurrency: $data['operationCurrency'] ?? null,
-            paymentLinkId: $data['paymentLinkId'] ?? null,
-            terminalId: $data['terminalId'] ?? $data['additionalData']['terminalId'] ?? null,
-            warnings: isset($data['warnings']) && is_array($data['warnings']) ? $data['warnings'] : [],
-            customerInfo: isset($data['customerInfo']) && is_array($data['customerInfo']) ? $data['customerInfo'] : [],
-            additionalData: isset($data['additionalData']) && is_array($data['additionalData']) ? $data['additionalData'] : [],
+            orderId: Extractor::string($data, 'orderId'),
+            operationId: Extractor::string($data, 'operationId'),
+            channel: Channel::tryFrom($channel ?? ''),
+            rawChannel: $channel,
+            operationType: OperationType::tryFrom($operationType ?? ''),
+            rawOperationType: $operationType,
+            operationResult: OperationResult::tryFrom($operationResult ?? ''),
+            rawOperationResult: $operationResult,
+            operationTime: Extractor::string($data, 'operationTime'),
+            paymentMethod: Extractor::string($data, 'paymentMethod'),
+            paymentCircuit: Extractor::string($data, 'paymentCircuit'),
+            paymentInstrumentInfo: Extractor::string($data, 'paymentInstrumentInfo'),
+            paymentEndToEndId: Extractor::string($data, 'paymentEndToEndId'),
+            cancelledOperationId: Extractor::string($data, 'cancelledOperationId'),
+            operationAmount: Extractor::string($data, 'operationAmount'),
+            operationCurrency: Extractor::string($data, 'operationCurrency'),
+            paymentLinkId: Extractor::string($data, 'paymentLinkId'),
+            terminalId: Extractor::string($additionalData, 'terminalId'),
+            warnings: Extractor::list($data, 'warnings'),
+            customerInfo: Extractor::array($data, 'customerInfo'),
+            additionalData: $additionalData,
         );
     }
 }

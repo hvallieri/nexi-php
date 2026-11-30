@@ -2,6 +2,7 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\PaymentLinkStatus;
 use Hval\Nexi\Model\Response\PayByLinkResponse;
 use Hval\Nexi\Model\Response\PaymentLink;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -28,15 +29,16 @@ class PayByLinkResponseTest extends TestCase
             ],
         ]);
 
-        $link = $response->getPaymentLink();
+        $link = $response->paymentLink;
         $this->assertInstanceOf(PaymentLink::class, $link);
-        $this->assertSame('LINK-001', $link->getLinkId());
-        $this->assertSame('1000', $link->getAmount());
-        $this->assertSame('2024-12-31', $link->getExpirationDate());
-        $this->assertSame('https://pay.example.com/link/abc', $link->getLink());
-        $this->assertNull($link->getPaidByOperationId());
-        $this->assertSame('ACTIVE', $link->getStatus());
-        $this->assertSame('tok_abc123', $link->getSecurityToken());
+        $this->assertSame('LINK-001', $link->linkId);
+        $this->assertSame('1000', $link->amount);
+        $this->assertSame('2024-12-31', $link->expirationDate);
+        $this->assertSame('https://pay.example.com/link/abc', $link->link);
+        $this->assertNull($link->paidByOperationId);
+        $this->assertSame(PaymentLinkStatus::Active, $link->status);
+        $this->assertSame('ACTIVE', $link->rawStatus);
+        $this->assertSame('tok_abc123', $link->securityToken);
     }
 
     public function testFromArrayReadsSecurityTokenFromRoot(): void
@@ -50,10 +52,10 @@ class PayByLinkResponseTest extends TestCase
             'warnings' => [],
         ]);
 
-        $link = $response->getPaymentLink();
+        $link = $response->paymentLink;
         $this->assertInstanceOf(PaymentLink::class, $link);
-        $this->assertSame('LINK-001', $link->getLinkId());
-        $this->assertSame('tok_root', $link->getSecurityToken());
+        $this->assertSame('LINK-001', $link->linkId);
+        $this->assertSame('tok_root', $link->securityToken);
     }
 
     public function testFromArrayWithoutSecurityTokenReturnsNullToken(): void
@@ -62,28 +64,36 @@ class PayByLinkResponseTest extends TestCase
             'paymentLink' => ['linkId' => 'LINK-001'],
         ]);
 
-        $link = $response->getPaymentLink();
+        $link = $response->paymentLink;
         $this->assertInstanceOf(PaymentLink::class, $link);
-        $this->assertNull($link->getSecurityToken());
+        $this->assertNull($link->securityToken);
     }
 
     public function testFromArrayWithMissingPaymentLinkReturnsNull(): void
     {
-        $response = PayByLinkResponse::fromArray([]);
+        $this->assertNull(PayByLinkResponse::fromArray([])->paymentLink);
+        $this->assertNull(PayByLinkResponse::fromArray(['paymentLink' => 'LINK-001'])->paymentLink);
+    }
 
-        $this->assertNull($response->getPaymentLink());
+    public function testPaymentLinkKeepsUnknownStatusAsRawString(): void
+    {
+        $link = PaymentLink::fromArray(['status' => 'PAID']);
+
+        $this->assertNull($link->status);
+        $this->assertSame('PAID', $link->rawStatus);
     }
 
     public function testPaymentLinkFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $link = PaymentLink::fromArray([]);
 
-        $this->assertNull($link->getLinkId());
-        $this->assertNull($link->getAmount());
-        $this->assertNull($link->getExpirationDate());
-        $this->assertNull($link->getLink());
-        $this->assertNull($link->getPaidByOperationId());
-        $this->assertNull($link->getStatus());
-        $this->assertNull($link->getSecurityToken());
+        $this->assertNull($link->linkId);
+        $this->assertNull($link->amount);
+        $this->assertNull($link->expirationDate);
+        $this->assertNull($link->link);
+        $this->assertNull($link->paidByOperationId);
+        $this->assertNull($link->status);
+        $this->assertNull($link->rawStatus);
+        $this->assertNull($link->securityToken);
     }
 }

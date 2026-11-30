@@ -2,6 +2,7 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Model\Response\OrderSummary;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -12,35 +13,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(OrderSummary::class)]
 class OrderSummaryTest extends TestCase
 {
-    public function testFromArrayPopulatesAllFields(): void
-    {
-        $summary = OrderSummary::fromArray([
-            'orderId' => 'ORD-001',
-            'amount' => '1000',
-            'currency' => 'EUR',
-            'customerId' => 'CUST-001',
-            'description' => 'Ordine test',
-            'customField' => 'promo2024',
-            'authorizedAmount' => '1000',
-            'capturedAmount' => '0',
-            'lastOperationType' => 'AUTHORIZATION',
-            'lastOperationTime' => '2024-01-01T12:00:00.000Z',
-            'termsAndConditionsIds' => ['uuid-1111', 'uuid-2222'],
-        ]);
-
-        $this->assertSame('ORD-001', $summary->getOrderId());
-        $this->assertSame('1000', $summary->getAmount());
-        $this->assertSame('EUR', $summary->getCurrency());
-        $this->assertSame('CUST-001', $summary->getCustomerId());
-        $this->assertSame('Ordine test', $summary->getDescription());
-        $this->assertSame('promo2024', $summary->getCustomField());
-        $this->assertSame('1000', $summary->getAuthorizedAmount());
-        $this->assertSame('0', $summary->getCapturedAmount());
-        $this->assertSame('AUTHORIZATION', $summary->getLastOperationType());
-        $this->assertSame('2024-01-01T12:00:00.000Z', $summary->getLastOperationTime());
-        $this->assertSame(['uuid-1111', 'uuid-2222'], $summary->getTermsAndConditionsIds());
-    }
-
     public function testFromArrayReadsOrderFieldsFromNestedOrder(): void
     {
         $summary = OrderSummary::fromArray([
@@ -56,45 +28,68 @@ class OrderSummaryTest extends TestCase
                 'description' => 'Ordine test',
                 'installments' => [],
                 'orderId' => 'ORD-001',
-                'termsAndConditionsIds' => ['uuid-1111'],
+                'termsAndConditionsIds' => ['uuid-1111', 'uuid-2222'],
                 'transactionSummary' => [],
             ],
         ]);
 
-        $this->assertSame('ORD-001', $summary->getOrderId());
-        $this->assertSame('1000', $summary->getAmount());
-        $this->assertSame('EUR', $summary->getCurrency());
-        $this->assertSame('CUST-001', $summary->getCustomerId());
-        $this->assertSame('Ordine test', $summary->getDescription());
-        $this->assertSame('promo2024', $summary->getCustomField());
-        $this->assertSame('1000', $summary->getAuthorizedAmount());
-        $this->assertSame('1000', $summary->getCapturedAmount());
-        $this->assertSame('AUTHORIZATION', $summary->getLastOperationType());
-        $this->assertSame('2026-11-25 16:29:06.739', $summary->getLastOperationTime());
-        $this->assertSame(['uuid-1111'], $summary->getTermsAndConditionsIds());
+        $this->assertSame('ORD-001', $summary->orderId);
+        $this->assertSame('1000', $summary->amount);
+        $this->assertSame('EUR', $summary->currency);
+        $this->assertSame('CUST-001', $summary->customerId);
+        $this->assertSame('Ordine test', $summary->description);
+        $this->assertSame('promo2024', $summary->customField);
+        $this->assertSame('1000', $summary->authorizedAmount);
+        $this->assertSame('1000', $summary->capturedAmount);
+        $this->assertSame(OperationType::Authorization, $summary->lastOperationType);
+        $this->assertSame('AUTHORIZATION', $summary->rawLastOperationType);
+        $this->assertSame('2026-11-25 16:29:06.739', $summary->lastOperationTime);
+        $this->assertSame(['uuid-1111', 'uuid-2222'], $summary->termsAndConditionsIds);
+    }
+
+    public function testFromArrayIgnoresOrderFieldsAtRoot(): void
+    {
+        $summary = OrderSummary::fromArray([
+            'orderId' => 'ORD-001',
+            'amount' => '1000',
+            'termsAndConditionsIds' => ['uuid-1111'],
+        ]);
+
+        $this->assertNull($summary->orderId);
+        $this->assertNull($summary->amount);
+        $this->assertNull($summary->termsAndConditionsIds);
+    }
+
+    public function testFromArrayKeepsUnknownLastOperationTypeAsRawString(): void
+    {
+        $summary = OrderSummary::fromArray(['lastOperationType' => 'TOP_UP']);
+
+        $this->assertNull($summary->lastOperationType);
+        $this->assertSame('TOP_UP', $summary->rawLastOperationType);
     }
 
     public function testFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $summary = OrderSummary::fromArray([]);
 
-        $this->assertNull($summary->getOrderId());
-        $this->assertNull($summary->getAmount());
-        $this->assertNull($summary->getCurrency());
-        $this->assertNull($summary->getCustomerId());
-        $this->assertNull($summary->getDescription());
-        $this->assertNull($summary->getCustomField());
-        $this->assertNull($summary->getAuthorizedAmount());
-        $this->assertNull($summary->getCapturedAmount());
-        $this->assertNull($summary->getLastOperationType());
-        $this->assertNull($summary->getLastOperationTime());
-        $this->assertNull($summary->getTermsAndConditionsIds());
+        $this->assertNull($summary->orderId);
+        $this->assertNull($summary->amount);
+        $this->assertNull($summary->currency);
+        $this->assertNull($summary->customerId);
+        $this->assertNull($summary->description);
+        $this->assertNull($summary->customField);
+        $this->assertNull($summary->authorizedAmount);
+        $this->assertNull($summary->capturedAmount);
+        $this->assertNull($summary->lastOperationType);
+        $this->assertNull($summary->rawLastOperationType);
+        $this->assertNull($summary->lastOperationTime);
+        $this->assertNull($summary->termsAndConditionsIds);
     }
 
     public function testFromArrayCastsIntegerAmountToString(): void
     {
-        $summary = OrderSummary::fromArray(['amount' => 1000]);
+        $summary = OrderSummary::fromArray(['order' => ['amount' => 1000]]);
 
-        $this->assertSame('1000', $summary->getAmount());
+        $this->assertSame('1000', $summary->amount);
     }
 }

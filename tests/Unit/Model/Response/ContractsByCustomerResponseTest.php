@@ -2,6 +2,7 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\ContractType;
 use Hval\Nexi\Model\Response\ContractsByCustomerResponse;
 use Hval\Nexi\Model\Response\ContractSummary;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -31,18 +32,18 @@ class ContractsByCustomerResponseTest extends TestCase
             ],
         ]);
 
-        $this->assertSame('CUST-001', $response->getCustomerId());
-        $this->assertCount(1, $response->getContracts());
+        $this->assertSame('CUST-001', $response->customerId);
+        $this->assertCount(1, $response->contracts);
 
-        $contract = $response->getContracts()[0];
-        $this->assertInstanceOf(ContractSummary::class, $contract);
-        $this->assertSame('CONTR-001', $contract->getContractId());
-        $this->assertSame('MIT_UNSCHEDULED', $contract->getContractType());
-        $this->assertSame('2025-12-31', $contract->getContractExpiryDate());
-        $this->assertSame('30', $contract->getContractFrequency());
-        $this->assertSame('CARD', $contract->getPaymentMethod());
-        $this->assertSame('VISA', $contract->getPaymentCircuit());
-        $this->assertSame('************1234', $contract->getPaymentInstrumentInfo());
+        $contract = $response->contracts[0];
+        $this->assertSame('CONTR-001', $contract->contractId);
+        $this->assertSame(ContractType::MitUnscheduled, $contract->contractType);
+        $this->assertSame('MIT_UNSCHEDULED', $contract->rawContractType);
+        $this->assertSame('2025-12-31', $contract->contractExpiryDate);
+        $this->assertSame('30', $contract->contractFrequency);
+        $this->assertSame('CARD', $contract->paymentMethod);
+        $this->assertSame('VISA', $contract->paymentCircuit);
+        $this->assertSame('************1234', $contract->paymentInstrumentInfo);
     }
 
     public function testFromArrayWithEmptyContractsReturnsEmptyArray(): void
@@ -52,28 +53,47 @@ class ContractsByCustomerResponseTest extends TestCase
             'contracts' => [],
         ]);
 
-        $this->assertSame('CUST-001', $response->getCustomerId());
-        $this->assertSame([], $response->getContracts());
+        $this->assertSame('CUST-001', $response->customerId);
+        $this->assertSame([], $response->contracts);
+    }
+
+    public function testFromArraySkipsContractsThatAreNotObjects(): void
+    {
+        $response = ContractsByCustomerResponse::fromArray([
+            'contracts' => ['text', ['contractId' => 'CONTR-001'], null],
+        ]);
+
+        $this->assertCount(1, $response->contracts);
+        $this->assertSame('CONTR-001', $response->contracts[0]->contractId);
     }
 
     public function testFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $response = ContractsByCustomerResponse::fromArray([]);
 
-        $this->assertNull($response->getCustomerId());
-        $this->assertSame([], $response->getContracts());
+        $this->assertNull($response->customerId);
+        $this->assertSame([], $response->contracts);
+    }
+
+    public function testContractSummaryKeepsUnknownContractTypeAsRawString(): void
+    {
+        $contract = ContractSummary::fromArray(['contractType' => 'MIT_INSTALMENT']);
+
+        $this->assertNull($contract->contractType);
+        $this->assertSame('MIT_INSTALMENT', $contract->rawContractType);
     }
 
     public function testContractSummaryFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $contract = ContractSummary::fromArray([]);
 
-        $this->assertNull($contract->getContractId());
-        $this->assertNull($contract->getContractType());
-        $this->assertNull($contract->getContractExpiryDate());
-        $this->assertNull($contract->getContractFrequency());
-        $this->assertNull($contract->getPaymentMethod());
-        $this->assertNull($contract->getPaymentCircuit());
-        $this->assertNull($contract->getPaymentInstrumentInfo());
+        $this->assertNull($contract->contractId);
+        $this->assertNull($contract->contractType);
+        $this->assertNull($contract->rawContractType);
+        $this->assertNull($contract->contractExpiryDate);
+        $this->assertNull($contract->contractFrequency);
+        $this->assertNull($contract->paymentMethod);
+        $this->assertNull($contract->paymentCircuit);
+        $this->assertNull($contract->paymentInstrumentInfo);
     }
 }

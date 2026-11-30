@@ -4,6 +4,7 @@ namespace Hval\Nexi\Service;
 
 use Hval\Nexi\Exception\NexiException;
 use Hval\Nexi\Model\Response\PaymentMethod;
+use Hval\Nexi\Utils\Extractor;
 use Psr\Http\Client\ClientExceptionInterface;
 
 class PaymentMethodService extends AbstractService
@@ -16,7 +17,7 @@ class PaymentMethodService extends AbstractService
      * @throws NexiException
      * @throws ClientExceptionInterface
      *
-     * @return array<int, PaymentMethod>
+     * @return list<PaymentMethod>
      */
     public function listAll(): array
     {
@@ -24,16 +25,6 @@ class PaymentMethodService extends AbstractService
             $this->get($this->baseUrl . '/payment_methods'),
         );
 
-        $items = isset($data['paymentMethods']) && is_array($data['paymentMethods']) ? $data['paymentMethods'] : [];
-
-        $result = [];
-
-        foreach ($items as $item) {
-            if (is_array($item) === true) {
-                $result[] = PaymentMethod::fromArray($item);
-            }
-        }
-
-        return $result;
+        return array_map(PaymentMethod::fromArray(...), Extractor::list($data, 'paymentMethods'));
     }
 }

@@ -52,9 +52,9 @@ class ContractServiceTest extends TestCase
         $response = $this->service->findByCustomer('CUST-001');
 
         $this->assertInstanceOf(ContractsByCustomerResponse::class, $response);
-        $this->assertSame('CUST-001', $response->getCustomerId());
-        $this->assertCount(2, $response->getContracts());
-        $this->assertSame('CONTR-001', $response->getContracts()[0]->getContractId());
+        $this->assertSame('CUST-001', $response->customerId);
+        $this->assertCount(2, $response->contracts);
+        $this->assertSame('CONTR-001', $response->contracts[0]->contractId);
     }
 
     public function testFindByCustomerCallsCorrectEndpoint(): void

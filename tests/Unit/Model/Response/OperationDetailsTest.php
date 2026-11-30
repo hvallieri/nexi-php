@@ -2,6 +2,9 @@
 
 namespace Hval\Nexi\Tests\Unit\Model\Response;
 
+use Hval\Nexi\Enum\Channel;
+use Hval\Nexi\Enum\OperationResult;
+use Hval\Nexi\Enum\OperationType;
 use Hval\Nexi\Model\Response\OperationDetails;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -18,7 +21,6 @@ class OperationDetailsTest extends TestCase
             'orderId' => 'ORD-001',
             'operationId' => 'OP-001',
             'channel' => 'ECOMMERCE',
-            'channelDetail' => 'HOSTED_PAYMENT_PAGE',
             'operationType' => 'AUTHORIZATION',
             'operationResult' => 'AUTHORIZED',
             'operationTime' => '2024-01-01T12:00:00.000Z',
@@ -30,78 +32,102 @@ class OperationDetailsTest extends TestCase
             'operationAmount' => '1000',
             'operationCurrency' => 'EUR',
             'paymentLinkId' => null,
-            'terminalId' => 'TERM-001',
             'warnings' => [['code' => 'W01', 'description' => 'test']],
             'customerInfo' => ['cardHolderName' => 'Mario Rossi'],
-            'additionalData' => ['authorizationCode' => 'ABC123', 'cardCountry' => 'ITA'],
+            'additionalData' => ['authorizationCode' => 'ABC123', 'terminalId' => 'TERM-001'],
         ]);
 
-        $this->assertSame('ORD-001', $details->getOrderId());
-        $this->assertSame('OP-001', $details->getOperationId());
-        $this->assertSame('ECOMMERCE', $details->getChannel());
-        $this->assertSame('HOSTED_PAYMENT_PAGE', $details->getChannelDetail());
-        $this->assertSame('AUTHORIZATION', $details->getOperationType());
-        $this->assertSame('AUTHORIZED', $details->getOperationResult());
-        $this->assertSame('2024-01-01T12:00:00.000Z', $details->getOperationTime());
-        $this->assertSame('CARD', $details->getPaymentMethod());
-        $this->assertSame('VISA', $details->getPaymentCircuit());
-        $this->assertSame('************1234', $details->getPaymentInstrumentInfo());
-        $this->assertSame('E2E-001', $details->getPaymentEndToEndId());
-        $this->assertNull($details->getCancelledOperationId());
-        $this->assertSame('1000', $details->getOperationAmount());
-        $this->assertSame('EUR', $details->getOperationCurrency());
-        $this->assertNull($details->getPaymentLinkId());
-        $this->assertSame('TERM-001', $details->getTerminalId());
-        $this->assertCount(1, $details->getWarnings());
-        $this->assertSame(['cardHolderName' => 'Mario Rossi'], $details->getCustomerInfo());
-        $this->assertSame('ABC123', $details->getAdditionalData()['authorizationCode']);
+        $this->assertSame('ORD-001', $details->orderId);
+        $this->assertSame('OP-001', $details->operationId);
+        $this->assertSame(Channel::Ecommerce, $details->channel);
+        $this->assertSame('ECOMMERCE', $details->rawChannel);
+        $this->assertSame(OperationType::Authorization, $details->operationType);
+        $this->assertSame('AUTHORIZATION', $details->rawOperationType);
+        $this->assertSame(OperationResult::Authorized, $details->operationResult);
+        $this->assertSame('AUTHORIZED', $details->rawOperationResult);
+        $this->assertSame('2024-01-01T12:00:00.000Z', $details->operationTime);
+        $this->assertSame('CARD', $details->paymentMethod);
+        $this->assertSame('VISA', $details->paymentCircuit);
+        $this->assertSame('************1234', $details->paymentInstrumentInfo);
+        $this->assertSame('E2E-001', $details->paymentEndToEndId);
+        $this->assertNull($details->cancelledOperationId);
+        $this->assertSame('1000', $details->operationAmount);
+        $this->assertSame('EUR', $details->operationCurrency);
+        $this->assertNull($details->paymentLinkId);
+        $this->assertSame('TERM-001', $details->terminalId);
+        $this->assertSame([['code' => 'W01', 'description' => 'test']], $details->warnings);
+        $this->assertSame(['cardHolderName' => 'Mario Rossi'], $details->customerInfo);
+        $this->assertSame(['authorizationCode' => 'ABC123', 'terminalId' => 'TERM-001'], $details->additionalData);
     }
 
-    public function testFromArrayReadsTerminalIdFromAdditionalData(): void
+    public function testFromArrayKeepsUnknownEnumValuesAsRawStrings(): void
     {
         $details = OperationDetails::fromArray([
-            'operationId' => '369509020703363299',
-            'additionalData' => [
-                'authCode' => '824664',
-                'terminalId' => '10000105',
-            ],
+            'channel' => 'KIOSK',
+            'operationType' => 'TOP_UP',
+            'operationResult' => 'ON_HOLD',
         ]);
 
-        $this->assertSame('10000105', $details->getTerminalId());
+        $this->assertNull($details->channel);
+        $this->assertSame('KIOSK', $details->rawChannel);
+        $this->assertNull($details->operationType);
+        $this->assertSame('TOP_UP', $details->rawOperationType);
+        $this->assertNull($details->operationResult);
+        $this->assertSame('ON_HOLD', $details->rawOperationResult);
     }
 
-    public function testFromArrayPrefersRootTerminalId(): void
+    public function testFromArrayReadsTerminalIdOnlyFromAdditionalData(): void
     {
         $details = OperationDetails::fromArray([
             'terminalId' => 'TERM-ROOT',
-            'additionalData' => ['terminalId' => 'TERM-NESTED'],
+            'additionalData' => ['authCode' => '824664', 'terminalId' => '10000105'],
         ]);
 
-        $this->assertSame('TERM-ROOT', $details->getTerminalId());
+        $this->assertSame('10000105', $details->terminalId);
+    }
+
+    public function testFromArrayConvertsNumbersAndIgnoresOtherTypes(): void
+    {
+        $details = OperationDetails::fromArray([
+            'operationAmount' => 1000,
+            'orderId' => ['ORD-001'],
+            'channel' => 5,
+            'warnings' => 'none',
+            'customerInfo' => 'Mario Rossi',
+        ]);
+
+        $this->assertSame('1000', $details->operationAmount);
+        $this->assertNull($details->orderId);
+        $this->assertNull($details->channel);
+        $this->assertSame('5', $details->rawChannel);
+        $this->assertSame([], $details->warnings);
+        $this->assertSame([], $details->customerInfo);
     }
 
     public function testFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $details = OperationDetails::fromArray([]);
 
-        $this->assertNull($details->getOrderId());
-        $this->assertNull($details->getOperationId());
-        $this->assertNull($details->getChannel());
-        $this->assertNull($details->getChannelDetail());
-        $this->assertNull($details->getOperationType());
-        $this->assertNull($details->getOperationResult());
-        $this->assertNull($details->getOperationTime());
-        $this->assertNull($details->getPaymentMethod());
-        $this->assertNull($details->getPaymentCircuit());
-        $this->assertNull($details->getPaymentInstrumentInfo());
-        $this->assertNull($details->getPaymentEndToEndId());
-        $this->assertNull($details->getCancelledOperationId());
-        $this->assertNull($details->getOperationAmount());
-        $this->assertNull($details->getOperationCurrency());
-        $this->assertNull($details->getPaymentLinkId());
-        $this->assertNull($details->getTerminalId());
-        $this->assertSame([], $details->getWarnings());
-        $this->assertSame([], $details->getCustomerInfo());
-        $this->assertSame([], $details->getAdditionalData());
+        $this->assertNull($details->orderId);
+        $this->assertNull($details->operationId);
+        $this->assertNull($details->channel);
+        $this->assertNull($details->rawChannel);
+        $this->assertNull($details->operationType);
+        $this->assertNull($details->rawOperationType);
+        $this->assertNull($details->operationResult);
+        $this->assertNull($details->rawOperationResult);
+        $this->assertNull($details->operationTime);
+        $this->assertNull($details->paymentMethod);
+        $this->assertNull($details->paymentCircuit);
+        $this->assertNull($details->paymentInstrumentInfo);
+        $this->assertNull($details->paymentEndToEndId);
+        $this->assertNull($details->cancelledOperationId);
+        $this->assertNull($details->operationAmount);
+        $this->assertNull($details->operationCurrency);
+        $this->assertNull($details->paymentLinkId);
+        $this->assertNull($details->terminalId);
+        $this->assertSame([], $details->warnings);
+        $this->assertSame([], $details->customerInfo);
+        $this->assertSame([], $details->additionalData);
     }
 }

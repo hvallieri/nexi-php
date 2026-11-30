@@ -52,8 +52,8 @@ class PaymentMethodServiceTest extends TestCase
 
         $this->assertCount(2, $result);
         $this->assertInstanceOf(PaymentMethod::class, $result[0]);
-        $this->assertSame('VISA', $result[0]->getCircuit());
-        $this->assertSame('MC', $result[1]->getCircuit());
+        $this->assertSame('VISA', $result[0]->circuit);
+        $this->assertSame('MC', $result[1]->circuit);
     }
 
     public function testListAllCallsCorrectEndpoint(): void

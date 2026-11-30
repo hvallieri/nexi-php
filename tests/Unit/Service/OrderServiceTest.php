@@ -5,6 +5,7 @@ namespace Hval\Nexi\Tests\Unit\Service;
 use Hval\Nexi\Enum\ActionType;
 use Hval\Nexi\Enum\AmountType;
 use Hval\Nexi\Enum\CaptureType;
+use Hval\Nexi\Enum\OperationResult;
 use Hval\Nexi\Enum\OrderState;
 use Hval\Nexi\Exception\ApiException;
 use Hval\Nexi\Exception\AuthenticationException;
@@ -56,7 +57,6 @@ class OrderServiceTest extends TestCase
                 'orderId' => 'ORD-001',
                 'operationId' => 'OP-001',
                 'channel' => 'ECOMMERCE',
-                'channelDetail' => 'MERCHANT_INITIATED_TRANSACTION',
                 'operationType' => 'AUTHORIZATION',
                 'operationResult' => 'EXECUTED',
                 'operationAmount' => '1000',
@@ -77,11 +77,10 @@ class OrderServiceTest extends TestCase
         $result = $this->service->createMit(new Order('ORD-001', '1000', 'EUR'), 'CONTRACT-001');
 
         $this->assertInstanceOf(OperationDetails::class, $result);
-        $this->assertSame('ORD-001', $result->getOrderId());
-        $this->assertSame('OP-001', $result->getOperationId());
-        $this->assertSame('MERCHANT_INITIATED_TRANSACTION', $result->getChannelDetail());
-        $this->assertSame('EXECUTED', $result->getOperationResult());
-        $this->assertSame('ABC123', $result->getAdditionalData()['authorizationCode']);
+        $this->assertSame('ORD-001', $result->orderId);
+        $this->assertSame('OP-001', $result->operationId);
+        $this->assertSame(OperationResult::Executed, $result->operationResult);
+        $this->assertSame('ABC123', $result->additionalData['authorizationCode']);
     }
 
     public function testCreateMitReadsWarningsAndTerminalIdOutsideOperation(): void
@@ -104,8 +103,8 @@ class OrderServiceTest extends TestCase
 
         $result = $this->service->createMit(new Order('ORD-001', '1000', 'EUR'), 'CONTRACT-001');
 
-        $this->assertSame([['code' => 'TRA001', 'description' => '3DS warning']], $result->getWarnings());
-        $this->assertSame('10000105', $result->getTerminalId());
+        $this->assertSame([['code' => 'TRA001', 'description' => '3DS warning']], $result->warnings);
+        $this->assertSame('10000105', $result->terminalId);
     }
 
     public function testCreateMitCallsCorrectEndpoint(): void
@@ -222,8 +221,8 @@ class OrderServiceTest extends TestCase
         $response = $this->service->createHpp($order, $session);
 
         $this->assertInstanceOf(HppResponse::class, $response);
-        $this->assertSame('https://gateway.example.com/pay/abc123', $response->getHostedPage());
-        $this->assertSame('tok_abc123', $response->getSecurityToken());
+        $this->assertSame('https://gateway.example.com/pay/abc123', $response->hostedPage);
+        $this->assertSame('tok_abc123', $response->securityToken);
     }
 
     public function testCreateHppSendsApiKeyHeader(): void
@@ -364,7 +363,7 @@ class OrderServiceTest extends TestCase
         $response = $this->service->find('ORD-001');
 
         $this->assertInstanceOf(OrderResponse::class, $response);
-        $this->assertSame('ORD-001', $response->getOrderId());
+        $this->assertSame('ORD-001', $response->orderId);
         $this->assertTrue($response->isAuthorized());
     }
 
@@ -446,8 +445,8 @@ class OrderServiceTest extends TestCase
 
         $this->assertCount(2, $result);
         $this->assertInstanceOf(OrderSummary::class, $result[0]);
-        $this->assertSame('ORD-001', $result[0]->getOrderId());
-        $this->assertSame('ORD-002', $result[1]->getOrderId());
+        $this->assertSame('ORD-001', $result[0]->orderId);
+        $this->assertSame('ORD-002', $result[1]->orderId);
     }
 
     public function testFindAllWithFiltersBuildsQueryString(): void

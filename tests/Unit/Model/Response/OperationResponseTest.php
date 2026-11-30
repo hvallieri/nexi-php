@@ -21,24 +21,24 @@ class OperationResponseTest extends TestCase
 
         $response = OperationResponse::fromArray($data);
 
-        $this->assertSame('OP-999', $response->getOperationId());
-        $this->assertSame('2024-01-01T12:00:00.001Z', $response->getOperationTime());
-        $this->assertSame($data, $response->getRaw());
+        $this->assertSame('OP-999', $response->operationId);
+        $this->assertSame('2024-01-01T12:00:00.001Z', $response->operationTime);
+        $this->assertSame($data, $response->raw);
     }
 
     public function testFromArrayWithMissingFieldsReturnsNulls(): void
     {
         $response = OperationResponse::fromArray([]);
 
-        $this->assertNull($response->getOperationId());
-        $this->assertNull($response->getOperationTime());
+        $this->assertNull($response->operationId);
+        $this->assertNull($response->operationTime);
     }
 
-    public function testGetRawPreservesAllFields(): void
+    public function testRawPreservesAllFields(): void
     {
         $data = ['operationId' => 'OP-1', 'operationTime' => '2024-01-01T12:00:00.001Z', 'extra' => 'value'];
         $response = OperationResponse::fromArray($data);
 
-        $this->assertSame($data, $response->getRaw());
+        $this->assertSame($data, $response->raw);
     }
 }
